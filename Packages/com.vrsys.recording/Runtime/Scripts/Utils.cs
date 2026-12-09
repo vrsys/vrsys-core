@@ -830,17 +830,22 @@ namespace VRSYS.Recording
 
         /// <param name="keepNetworkComponents">Keep NetworkObjects and NetworkBehaviours (and what they require), for
         /// copies that are spawned over the network: Netcode needs the same NetworkBehaviours on every peer.</param>
-        public static void RemoveCustomComponents(Transform root, bool keepNetworkComponents = false)
+        /// <param name="removeUnmarkedNetworkBehaviours">With keepNetworkComponents, keep only the NetworkBehaviours
+        /// marked in <see cref="ReplayComponentPreserver"/>, e.g. for replayed users whose NetworkUser would act as a
+        /// live user. Server and clients remove the same ones, so the copies still match.</param>
+        public static void RemoveCustomComponents(Transform root, bool keepNetworkComponents = false,
+            bool removeUnmarkedNetworkBehaviours = false)
         {
             //RecordingLogger.LogInfo("Utils", $"Trying to remove custom components on {root.name}", root);
 
             foreach (Transform child in root.transform)
             {
-                RemoveCustomComponents(child, keepNetworkComponents);
+                RemoveCustomComponents(child, keepNetworkComponents, removeUnmarkedNetworkBehaviours);
             }
 
             Component[] components = root.gameObject.GetComponents<Component>();
-            HashSet<Component> preservedComponents = GetPreservedComponents(root.gameObject, components, keepNetworkComponents);
+            HashSet<Component> preservedComponents = GetPreservedComponents(root.gameObject, components,
+                keepNetworkComponents, removeUnmarkedNetworkBehaviours);
 
             bool removedComponent = true;
             int iteration = 0;
@@ -875,15 +880,18 @@ namespace VRSYS.Recording
             //Debug.Log("Trying to remove custom finished.");
         }
 
-        private static HashSet<Component> GetPreservedComponents(GameObject go, Component[] components, bool keepNetworkComponents)
+        private static HashSet<Component> GetPreservedComponents(GameObject go, Component[] components,
+            bool keepNetworkComponents, bool removeUnmarkedNetworkBehaviours)
         {
             HashSet<Component> preservedComponents = new HashSet<Component>();
             Queue<Component> componentsToScan = new Queue<Component>();
 
             foreach (Component comp in components)
             {
+                // Replayed users lose their unmarked NetworkBehaviours (e.g. NetworkUser); the preserver checks keep marked ones
+                bool isKeptNetworkBehaviour = comp is NetworkBehaviour && !removeUnmarkedNetworkBehaviours;
                 if (comp == null || !(ShouldPreserveComponent(comp) ||
-                                      keepNetworkComponents && (comp is NetworkObject || comp is NetworkBehaviour ||
+                                      keepNetworkComponents && (comp is NetworkObject || isKeptNetworkBehaviour ||
                                                                 ReplayComponentPreserver.IsPreservedOnNetworkedCopies(comp))))
                     continue;
 

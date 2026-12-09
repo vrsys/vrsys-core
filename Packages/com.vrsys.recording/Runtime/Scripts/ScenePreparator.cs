@@ -157,8 +157,8 @@ namespace VRSYS.Recording
         }
 
         // Same decision on every peer: the server spawns the copy, clients wait for it instead of creating their own.
-        // Avatars (NetworkUser) stay local copies. Clients only receive the server's replay of the copy when networked
-        // transforms are replayed on the server only.
+        // Users (NetworkUser) are spawned as well, without their unmarked NetworkBehaviours (see CreateNetworkedCopy).
+        // Clients only receive the server's replay of the copy when networked transforms are replayed on the server only.
         private bool ShouldSpawnNetworked(GameObject prefab)
         {
             NetworkManager networkManager = NetworkManager.Singleton;
@@ -183,7 +183,11 @@ namespace VRSYS.Recording
             prefab.SetActive(false);
             GameObject copy = Instantiate(prefab, parent);
             prefab.SetActive(prefabWasActive);
-            Utils.RemoveCustomComponents(copy.transform, keepNetworkComponents: true);
+            // A replayed user keeps only its marked NetworkBehaviours: NetworkUser, MetaAvatarHandler, ... would act as
+            // a live user owned by the server. Every peer replays its avatar data itself.
+            bool isUser = prefab.GetComponent<NetworkUser>() != null;
+            Utils.RemoveCustomComponents(copy.transform, keepNetworkComponents: true,
+                removeUnmarkedNetworkBehaviours: isUser);
             ReplayInstance.Mark(copy.transform, recorderId);
             foreach (NetworkObject networkObject in copy.GetComponentsInChildren<NetworkObject>(true))
                 networkObject.AutoObjectParentSync = false;
@@ -231,6 +235,9 @@ namespace VRSYS.Recording
         {
             copy.transform.SetParent(ResolveRecordedParent(parentName), true);
             copy.name = information.gameObjectName;
+            // Replayed users are set up like local avatar copies (Meta ID node for the avatar recorder, "[Rec]" label)
+            if (copy.GetComponent<AvatarHMDAnatomy>() != null)
+                SetupAvatarPlaybackGO(copy, information);
             information.foundObject = copy;
             information.instantiated = true;
             MarkAsPlaybackGO(copy);

@@ -138,7 +138,7 @@ namespace VRSYS.Recording
             {
                 GameObject prefab = networkPrefab.Prefab;
                 if (prefab == null || prefab.GetComponent<NetworkObject>() == null ||
-                    prefab.GetComponent<NetworkUser>() != null || _replayPrefabHandlers.ContainsKey(prefab))
+                    _replayPrefabHandlers.ContainsKey(prefab))
                     continue;
 
                 var handler = new ReplayPrefabHandler(prefab, this);
@@ -201,15 +201,8 @@ namespace VRSYS.Recording
                 var spawnData = new ReplaySpawnData { isReplayCopy = true, recordedObjectId = information.id };
                 networkManager.PrefabHandler.SetInstantiationData(copy, spawnData);
                 copy.SetActive(true);
-                try
-                {
-                    copy.GetComponent<NetworkObject>().Spawn(true);
-                }
-                catch (Exception e)
-                {
-                    Console.WriteLine(e);
-                }
-
+                copy.GetComponent<NetworkObject>().Spawn(true);
+                
                 // Netcode does not spawn NetworkObjects nested in a prefab with its root; clients resolve them through
                 // ReplayNestedObjectHandler from the copy they built for the root.
                 foreach (NetworkObject nested in copy.GetComponentsInChildren<NetworkObject>(true))
@@ -422,6 +415,7 @@ namespace VRSYS.Recording
             GameObject go = prefabName != "" ? Resources.Load<GameObject>(prefabName) : null;
             if (go != null && ShouldSpawnNetworked(go))
             {
+                RecordingLogger.LogInfo(GetType().Name, ": Trying to spawn: " + prefabName, this);
                 SpawnOrExpectNetworkedCopy(information, go, parent, parentName);
                 return;
             }

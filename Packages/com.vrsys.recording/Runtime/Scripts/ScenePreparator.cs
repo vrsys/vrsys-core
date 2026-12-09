@@ -201,7 +201,14 @@ namespace VRSYS.Recording
                 var spawnData = new ReplaySpawnData { isReplayCopy = true, recordedObjectId = information.id };
                 networkManager.PrefabHandler.SetInstantiationData(copy, spawnData);
                 copy.SetActive(true);
-                copy.GetComponent<NetworkObject>().Spawn(true);
+                try
+                {
+                    copy.GetComponent<NetworkObject>().Spawn(true);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine(e);
+                }
 
                 // Netcode does not spawn NetworkObjects nested in a prefab with its root; clients resolve them through
                 // ReplayNestedObjectHandler from the copy they built for the root.

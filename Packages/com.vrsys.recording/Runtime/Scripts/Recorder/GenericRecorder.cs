@@ -169,13 +169,15 @@ namespace VRSYS.Recording
                         if (!result)
                         {
                             if (RecordingLogger.IsEnabled(LogLevel.Info))
-                                RecordingLogger.LogInfo(GetType().Name, "Could not replay arbitrary data with id: " + id + " for object with name: " + gameObject.name, this);
+                                RecordingLogger.LogInfo(GetType().Name,
+                                    "Could not replay arbitrary data with id: " + id + " for object with name: " +
+                                    gameObject.name, this);
                             return false;
                         }
 
-                        ProcessReplayData(replayTime);
-
-                        return true;
+                        if (!controller.PlaybackIsPaused)
+                            ProcessReplayData(replayTime);
+                    return true;
                     }
                 }
             }

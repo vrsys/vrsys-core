@@ -323,7 +323,7 @@ namespace VRSYS.Recording
                 _audioSourceGo.transform.rotation = _targetGo.transform.rotation;
             }
             
-            if (replayTime - _lastReplayTime == 0.0f)
+            if (replayTime - _lastReplayTime == 0.0f || controller.PlaybackIsPaused)
                 _source.Pause();
             else if (!_source.isPlaying)
                 _source.Play();

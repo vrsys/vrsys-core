@@ -274,6 +274,11 @@ namespace VRSYS.Recording
             get { return recorderState.currentState; }
         }
 
+        public bool PlaybackIsPaused
+        {
+            get { return recorderState.replayPaused; }
+        }
+
         #endregion
 
         #region Initialization

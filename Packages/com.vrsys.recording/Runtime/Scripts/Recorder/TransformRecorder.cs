@@ -515,11 +515,15 @@ namespace VRSYS.Recording
                     {
                         var replayCapture = new TransformCapture(_matrixDTO, _infoDTO, replayTime);
                         bool jumped = replayPose && IsReplayJump(replayCapture, replayTime);
-                        ApplyReplayCapture(replayCapture, _transform, replayPose);
-                        if (jumped)
-                            TeleportNetworkTransform();
-                        _lastReplayedCapture = replayCapture;
-                        _placedAtFirstPose = false;
+
+                        if (!controller.PlaybackIsPaused)
+                        {
+                            ApplyReplayCapture(replayCapture, _transform, replayPose);
+                            if (jumped)
+                                TeleportNetworkTransform();
+                            _lastReplayedCapture = replayCapture;
+                            _placedAtFirstPose = false;
+                        }
                     }
 
                     _lastReplayTime = replayTime;
